@@ -1,0 +1,87 @@
+# id	text   ({U} is replaced by the unicorn's name)
+song_chorus_1	Bonjour, bonjour, bonjour !
+song_chorus_2	Bonjour, bonjour, ça va ?
+song_chorus_3	Ça va, ça va, ça va bien !
+song_chorus_4	Bonjour, bonjour, ça va !
+song_uni_name	Je m'appelle {U}. Et toi ?
+song_lili_name	Je m'appelle Lili !
+song_hello_lili	Bonjour, Lili !
+song_hello	Bonjour !
+song_cava_lili	Ça va, Lili ?
+song_cava	Ça va ?
+song_cava_bien	Ça va bien !
+song_lili_age	J'ai deux ans ! Et toi ?
+song_age_model	J'ai huit ans !
+song_age_bravo	Huit ans ! Bravo !
+song_bye_lili	Au revoir, Lili ! Au revoir !
+song_bye	Au revoir !
+song_demain	À demain !
+song_name_model	Je m'appelle
+prev_s1	Aujourd'hui… le loup et le cochon !
+prev_s2	Aujourd'hui… je suis content !
+prev_s3	Aujourd'hui… le chat et le chien !
+yest_s2_lead	Le loup est triste… le loup est…
+yest_s2_model	content !
+yest_s3_lead	Je suis triste… je suis…
+yest_s3_model	contente… et toi ?
+close_s1	Le loup est triste… le loup est content !
+close_s2	Je suis triste… je suis contente… et toi ?
+close_s3	Salut, l'ami ! Je suis contente !
+a1_p01	Le cochon a une maison.
+a1_p02	La maison est jaune.
+a1_p03	La maison est grande.
+a1_p04	Le loup est grand.
+a1_p05	Il est grand.
+a1_p06	Le loup dit : « Bonjour ! »
+a1_p07	Le cochon dit : « Non ! »
+a1_p08	Le loup est triste.
+a1_p09	Il est triste.
+a1_p10	Le loup dit : « Je suis triste. »
+a1_p11	Le cochon dit : « Salut, l'ami ! »
+a1_p12	Le loup est content.
+a1_p13	Le cochon est content.
+a1_p14	Le cochon dit : « Je suis content ! »
+a1_x_bonjour	Bonjour !
+a1_x_non	Non !
+a1_x_salut	Salut, l'ami !
+a1_x_iltriste	Il est triste.
+a1_x_ilcontent	Il est content.
+a1_x_ilgrand	Il est grand.
+a1_x_jesuistriste	Je suis triste.
+a1_x_jesuiscontent	Je suis content !
+a1_x_jesuiscontente	Je suis contente !
+a1_x_ilest	Il est… ?
+a1_x_ettoi	Et toi ?
+a1_x_contentettoi	Je suis content ! Et toi ?
+a1_x_chant_full	Le loup dit bonjour, le cochon dit non !
+a1_x_chant_lead	Le loup dit bonjour, le cochon dit…
+silly_loup_grand	Le loup est grand !
+silly_loup_triste	Le loup est triste !
+silly_loup_content	Le loup est content !
+silly_loup_jaune	Le loup est jaune !
+silly_cochon_grand	Le cochon est grand !
+silly_cochon_triste	Le cochon est triste !
+silly_cochon_content	Le cochon est content !
+silly_cochon_jaune	Le cochon est jaune !
+silly_maison_grand	La maison est grande !
+silly_maison_triste	La maison est triste !
+silly_maison_content	La maison est contente !
+silly_maison_jaune	La maison est jaune !
+next_a2	Aujourd'hui… le chat et le chien !
+a2_p01	Le chat a une pomme.
+a2_p02	La pomme est rouge.
+a2_p03	Le chien a un gâteau.
+a2_p04	Le gâteau est grand.
+a2_p05	Le chat est triste.
+a2_p06	Le chat dit : « Un gâteau ? »
+a2_p07	Le chien dit : « Oui ! »
+a2_p08	Le chat mange le gâteau.
+a2_p09	Le chien mange la pomme.
+a2_p10	Le chat dit : « Je mange ! »
+a2_p11	Le chat boit de l'eau.
+a2_p12	Le chien boit, boit, boit.
+a2_p13	Le chien a une maison.
+a2_p14	La maison est grande.
+a2_p15	Le chat dit : « Merci, l'ami ! »
+a2_p16	Le chat est content.
+a2_p17	Le chien est content.
