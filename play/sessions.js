@@ -1,6 +1,7 @@
 /* LearnSpeak prototype: sessions 1–3 as scripts.
    Sources: docs/learning/05_A1-active-passes.md (A1 stages 1–3) and 06_hello-song.md (the song and its loop).
-   A2's Meet moments aren't scripted in 05; the four here follow A1's Meet pattern and are a draft. */
+   A2's Meet moments aren't scripted in 05; the four here follow A1's Meet pattern and are a draft.
+   The chorus is a chant: Audrey's spoken lines on a 100 bpm beat (audio/make_chant.py), each line exactly two bars. */
 'use strict';
 
 const A1 = [
@@ -40,7 +41,7 @@ const A2 = [
 ];
 
 const ALL_CLIPS = [
-  'song_chorus_1', 'song_chorus_2', 'song_chorus_3', 'song_chorus_4', 'song_uni_name', 'song_lili_name', 'song_hello_lili',
+  'song_chorus_intro', 'song_chorus_1', 'song_chorus_2', 'song_chorus_3', 'song_chorus_4', 'song_uni_name', 'song_lili_name', 'song_hello_lili',
   'song_hello', 'song_cava_lili', 'song_cava', 'song_cava_bien', 'song_lili_age', 'song_age_model', 'song_age_bravo',
   'song_bye_lili', 'song_bye', 'song_demain', 'song_name_model', 'prev_s1', 'prev_s2', 'prev_s3',
   'yest_s2_lead', 'yest_s2_model', 'yest_s3_lead', 'yest_s3_model', 'close_s1', 'close_s2', 'close_s3', 'next_a2',
@@ -55,6 +56,7 @@ const CHORUS = ['Bonjour, bonjour, bonjour !', 'Bonjour, bonjour, ça va ?', 'Ç
 async function chorus(E, join) {
   E.cast('both');
   if (join) E.songOrb('join');
+  await E.play('song_chorus_intro');   // one bar of the beat, so the chant starts in time
   for (let i = 0; i < 4; i++) { E.lyric('Tous', E.esc(CHORUS[i])); await E.play('song_chorus_' + (i + 1)); }
   E.songOrb(null);
   await E.wait(400);
