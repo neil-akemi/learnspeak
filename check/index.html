@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LearnSpeak · iPad check</title>
+<style>
+  body{margin:0;font-family:-apple-system,system-ui,sans-serif;background:#F2F2F7;color:#111418}
+  main{max-width:760px;margin:0 auto;padding:28px 20px 60px;display:flex;flex-direction:column;gap:18px}
+  h1{margin:0;font-size:28px}
+  p{margin:0;line-height:1.45;color:#4B5563}
+  section{background:#fff;border-radius:20px;padding:18px 20px;display:flex;flex-direction:column;gap:12px}
+  h2{margin:0;font-size:20px}
+  button{font:inherit;font-size:20px;font-weight:600;min-height:56px;padding:0 24px;border:0;border-radius:28px;background:#0B7A8A;color:#fff;cursor:pointer}
+  button.secondary{background:#E5E7EB;color:#111418}
+  .row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+  .ok{color:#0B6370;font-weight:700}.bad{color:#B42318;font-weight:700}.maybe{color:#8A5A00;font-weight:700}
+  .meter{height:24px;border-radius:12px;background:#E5E7EB;overflow:hidden}
+  .meter i{display:block;height:100%;width:0;background:#0B7A8A;transition:width .08s}
+  .heard{font-size:28px;font-weight:700;min-height:40px}
+  ul{margin:0;padding-left:20px;line-height:1.6}
+  select{font:inherit;font-size:18px;min-height:48px;border-radius:12px;padding:0 10px}
+  textarea{font:inherit;font-size:14px;width:100%;box-sizing:border-box;min-height:140px;border-radius:12px;border:1px solid #D1D5DB;padding:10px}
+</style>
+</head>
+<body>
+<main>
+  <h1>iPad check for the LearnSpeak prototype</h1>
+  <p>Run this in Safari on her iPad (not from the Home Screen). It tests the four things the prototype depends on. When you're done, tap <b>Copy results</b> and paste them into the chat.</p>
+
+  <section>
+    <h2>0 · Basics</h2>
+    <ul id="basics"></ul>
+  </section>
+
+  <section>
+    <h2>1 · French voice</h2>
+    <p>Pick a French voice and tap Play. An Enhanced or Premium voice sounds much better.</p>
+    <div class="row"><select id="voice"></select><button id="speak" type="button">Play</button></div>
+    <p id="voiceStatus"></p>
+  </section>
+
+  <section>
+    <h2>2 · Chime</h2>
+    <p>The "your turn" sound. It should play instantly when you tap.</p>
+    <div class="row"><button id="chime" type="button">Play chime</button></div>
+  </section>
+
+  <section>
+    <h2>3 · Microphone level</h2>
+    <p>Tap Start, allow the microphone, then talk. The bar should move with your voice.</p>
+    <div class="row"><button id="mic" type="button">Start microphone</button></div>
+    <div class="meter"><i id="level"></i></div>
+    <p id="micStatus"></p>
+  </section>
+
+  <section>
+    <h2>4 · French speech recognition</h2>
+    <p>Tap Listen and say <b>« Bonjour ! »</b>, then try <b>« Je m'appelle … »</b> with her name, and <b>« Il est triste »</b>.</p>
+    <div class="row"><button id="listen" type="button">Listen</button><button id="both" type="button" class="secondary">Listen + level together</button></div>
+    <div class="heard" id="heard" lang="fr"></div>
+    <p id="srStatus"></p>
+  </section>
+
+  <section>
+    <h2>Results</h2>
+    <textarea id="log" readonly></textarea>
+    <div class="row"><button id="copy" type="button">Copy results</button></div>
+  </section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const log = [];
+function note(line) { log.push(line); $('log').value = log.join('\n'); }
+function mark(ok) { return ok === true ? '<span class="ok">yes</span>' : ok === false ? '<span class="bad">no</span>' : '<span class="maybe">' + ok + '</span>'; }
+
+// 0 · basics
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+const standalone = window.navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+const basics = [
+  ['Secure page (HTTPS)', window.isSecureContext],
+  ['Opened in Safari, not from the Home Screen', !standalone],
+  ['Speech recognition available', !!SR],
+  ['Speech synthesis available', 'speechSynthesis' in window],
+  ['Microphone API available', !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)],
+];
+$('basics').innerHTML = basics.map(([k, v]) => `<li>${k}: ${mark(v)}</li>`).join('');
+basics.forEach(([k, v]) => note(`${k}: ${v}`));
+note('Browser: ' + navigator.userAgent);
+
+// 1 · voice
+let voices = [];
+function loadVoices() {
+  voices = speechSynthesis.getVoices().filter(v => v.lang && v.lang.toLowerCase().startsWith('fr'));
+  $('voice').innerHTML = voices.map((v, i) => `<option value="${i}">${v.name} (${v.lang})${v.localService ? '' : ' · online'}</option>`).join('') || '<option>No French voice found</option>';
+  $('voiceStatus').textContent = voices.length + ' French voice(s) found.';
+}
+if ('speechSynthesis' in window) { loadVoices(); speechSynthesis.onvoiceschanged = loadVoices; }
+$('speak').onclick = () => {
+  const v = voices[+$('voice').value];
+  const u = new SpeechSynthesisUtterance('Bonjour ! Je m’appelle Étoile. Et toi ?');
+  u.lang = 'fr-FR'; if (v) u.voice = v; u.rate = 0.9;
+  u.onstart = () => note('Voice played: ' + (v ? v.name : 'default'));
+  u.onerror = e => note('Voice error: ' + e.error);
+  speechSynthesis.cancel(); speechSynthesis.speak(u);
+};
+
+// 2 · chime
+let ac;
+function audio() { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); return ac; }
+$('chime').onclick = () => {
+  const a = audio(), t = a.currentTime;
+  [[659.25, 0], [880, 0.16]].forEach(([f, d]) => {
+    const o = a.createOscillator(), g = a.createGain();
+    o.type = 'sine'; o.frequency.value = f;
+    g.gain.setValueAtTime(0.0001, t + d); g.gain.exponentialRampToValueAtTime(0.3, t + d + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + d + 0.35);
+    o.connect(g).connect(a.destination); o.start(t + d); o.stop(t + d + 0.4);
+  });
+  note('Chime played');
+};
+
+// 3 · mic level
+let stream, peak = 0;
+async function startMic() {
+  if (stream) return true;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    const a = audio(), src = a.createMediaStreamSource(stream), an = a.createAnalyser();
+    an.fftSize = 1024; src.connect(an);
+    const buf = new Float32Array(an.fftSize);
+    (function tick() {
+      an.getFloatTimeDomainData(buf);
+      let s = 0; for (const x of buf) s += x * x;
+      const rms = Math.sqrt(s / buf.length), pct = Math.min(100, rms * 400);
+      peak = Math.max(peak, pct); $('level').style.width = pct + '%';
+      requestAnimationFrame(tick);
+    })();
+    $('micStatus').innerHTML = 'Microphone: ' + mark(true);
+    note('Microphone allowed');
+    setTimeout(() => note('Microphone peak level after 5 s: ' + Math.round(peak) + '%'), 5000);
+    return true;
+  } catch (e) {
+    $('micStatus').innerHTML = 'Microphone: ' + mark(false) + ' (' + e.name + ')';
+    note('Microphone error: ' + e.name + ' ' + e.message);
+    return false;
+  }
+}
+$('mic').onclick = startMic;
+
+// 4 · speech recognition
+function listen() {
+  if (!SR) { $('srStatus').innerHTML = mark(false) + ' Speech recognition is not available here.'; return; }
+  const r = new SR();
+  r.lang = 'fr-FR'; r.interimResults = true; r.maxAlternatives = 3; r.continuous = false;
+  const t0 = performance.now();
+  $('heard').textContent = '…'; $('srStatus').textContent = 'Listening…';
+  r.onresult = e => {
+    const res = e.results[e.results.length - 1];
+    $('heard').textContent = res[0].transcript;
+    if (res.isFinal) {
+      const alts = Array.from(res).map(a => `${a.transcript} (${(a.confidence || 0).toFixed(2)})`).join(' | ');
+      note(`Heard after ${Math.round(performance.now() - t0)} ms: ${alts}`);
+    }
+  };
+  r.onerror = e => { $('srStatus').innerHTML = mark(false) + ' ' + e.error; note('Recognition error: ' + e.error); };
+  r.onend = () => { if ($('srStatus').textContent === 'Listening…') $('srStatus').textContent = 'Done.'; };
+  try { r.start(); } catch (e) { note('Recognition start error: ' + e.message); }
+}
+$('listen').onclick = listen;
+$('both').onclick = async () => { note('Test: level and recognition together'); await startMic(); listen(); };
+
+$('copy').onclick = async () => {
+  try { await navigator.clipboard.writeText($('log').value); $('copy').textContent = 'Copied'; }
+  catch (e) { $('log').select(); document.execCommand('copy'); $('copy').textContent = 'Copied'; }
+};
+</script>
+</body>
+</html>
