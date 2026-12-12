@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>LearnSpeak · prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="fit">
+  <div id="app">
+    <div class="hrow" id="top">
+      <button type="button" class="exit sm" id="pauseBtn" aria-label="Pause">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="#111418" aria-hidden="true"><rect x="6" y="5" width="4.2" height="14" rx="1.6"/><rect x="13.8" y="5" width="4.2" height="14" rx="1.6"/></svg>
+      </button>
+      <div class="hmid"><div class="sched" id="sched" role="list" aria-label="Today"></div></div>
+      <div id="uniSlot"></div>
+    </div>
+    <h1 class="sr" id="h1">LearnSpeak</h1>
+    <div class="stage" id="stage"></div>
+  </div>
+</div>
+
+<div class="pzov" id="pause" role="dialog" aria-label="Paused" lang="en">
+  <div class="pzcard">
+    <img src="img/unicorn.jpg" alt="" style="width: 140px; height: 140px; object-fit: contain">
+    <div style="font-size: 40px; font-weight: 700; color: #111418">Taking a break?</div>
+    <div style="font-size: 22px; color: #6B7280">Your place is saved.</div>
+    <button type="button" class="pzgo" id="resumeBtn"><svg width="34" height="34" viewBox="0 0 24 24" fill="#FFFFFF" aria-hidden="true"><path d="M8 5.5v13a1 1 0 001.5.9l10-6.5a1 1 0 000-1.8l-10-6.5A1 1 0 008 5.5z"/></svg><span>Keep going</span></button>
+    <button type="button" class="pzstop" id="stopBtn">Stop for today</button>
+  </div>
+</div>
+
+<div id="setup" lang="en" hidden>
+  <div class="setcard">
+    <h2>Parent settings</h2>
+    <p class="note">Everything here stays on this iPad. Nothing is sent anywhere except the spoken words to Apple's speech recognition, the same as Siri dictation.</p>
+    <label>Her name <input id="fName" autocomplete="off" autocapitalize="words"></label>
+    <label>The unicorn's name (as in the clips) <input id="fUni" autocomplete="off" autocapitalize="words"></label>
+    <label>Voice that says her name
+      <span class="row"><select id="fVoice"></select><button type="button" id="fVoiceTest">Test</button></span>
+    </label>
+    <label>Next session
+      <select id="fSession"><option value="1">Session 1 · hello song, story 1 meet</option><option value="2">Session 2 · story 1 play</option><option value="3">Session 3 · story 1 talk, then story 2 meet</option></select>
+    </label>
+    <div class="row">
+      <button type="button" id="fSave" class="primary">Save and close</button>
+      <button type="button" id="fLog">Show the log</button>
+      <button type="button" id="fCopy">Copy the log</button>
+    </div>
+    <pre id="logView" hidden></pre>
+    <details>
+      <summary>Reset</summary>
+      <div class="row">
+        <button type="button" id="fResetEng">Reset the "Your turn" English labels</button>
+        <button type="button" id="fClearLog">Clear the log</button>
+      </div>
+    </details>
+    <p class="note" id="diag"></p>
+  </div>
+</div>
+
+<script src="sessions.js"></script>
+<script src="engine.js"></script>
+</body>
+</html>
