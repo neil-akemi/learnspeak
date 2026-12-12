@@ -55,6 +55,9 @@ function logText() {
 let ac = null;
 const BUF = {};
 function audio() { if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)(); return ac; }
+// Without this, iOS treats Web Audio like game sound and mutes it when the ring/silent switch or Silent Mode is on.
+function playbackSession() { try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {} }
+playbackSession();
 async function loadClips(ids, onProgress) {
   const a = audio(); let n = 0; const missing = [];
   await Promise.all(ids.map(async id => {
@@ -63,7 +66,7 @@ async function loadClips(ids, onProgress) {
       if (!res.ok) throw new Error(res.status);
       const data = await res.arrayBuffer();
       BUF[id] = await new Promise((ok, bad) => a.decodeAudioData(data, ok, bad));
-    } catch (e) { missing.push(id); }
+    } catch (e) { missing.push(id); if (!S.loadError) S.loadError = id + ': ' + (e && (e.message || e.name || e)); }
     onProgress && onProgress(++n / ids.length);
   }));
   return missing;
@@ -118,7 +121,7 @@ async function sayName(text = S.name) {
     let done = false; const fin = () => { if (!done) { done = true; res(); } };
     u.onend = fin; u.onerror = e => { log({ kind: 'sys', msg: 'name voice error: ' + e.error }); fin(); };
     setTimeout(fin, 4000);
-    speechSynthesis.cancel(); speechSynthesis.speak(u);
+    speechSynthesis.speak(u);
   });
   await gate();
 }
@@ -491,6 +494,7 @@ function startScreen() {
 }
 // The tap on Start unlocks sound, the name voice and listening (Safari wants a tap for each).
 function begin() {
+  playbackSession();
   const a = audio(); a.resume();
   tone([[440, 0, 0.01]], 'sine', 0.0002);
   try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } catch (e) {}
@@ -539,14 +543,35 @@ function openSetup() {
   $('#fName').value = S.name; $('#fUni').value = S.uni; $('#fSession').value = String(S.session);
   const fill = () => {
     const vs = frVoices(), cur = pickVoice();
-    $('#fVoice').innerHTML = vs.map(v => `<option value="${esc(v.voiceURI)}"${cur && v.voiceURI === cur.voiceURI ? ' selected' : ''}>${esc(v.name)} (${esc(v.lang)})</option>`).join('') || '<option value="">No French voice found</option>';
+    const seen = {};
+    $('#fVoice').innerHTML = vs.map(v => { const k = v.name + v.lang; seen[k] = (seen[k] || 0) + 1;
+      return `<option value="${esc(v.voiceURI)}"${cur && v.voiceURI === cur.voiceURI ? ' selected' : ''}>${esc(v.name)} (${esc(v.lang)})${seen[k] > 1 ? ' · ' + seen[k] : ''}</option>`; }).join('') || '<option value="">No French voice found</option>';
   };
   fill(); if ('speechSynthesis' in window) speechSynthesis.onvoiceschanged = fill;
-  $('#diag').textContent = `Listening: ${SR ? 'available' : 'NOT available in this browser'} · Clips: ${Object.keys(BUF).length} of ${ALL_CLIPS.length} loaded · "Your turn" English labels: speak ${labelLevel('speak')}, pick ${labelLevel('pick')}`;
+  const diag = () => {
+    if ($('#setup').hidden) return;
+    $('#diag').textContent = `Listening: ${SR ? 'available' : 'NOT available in this browser'} · Clips: ${Object.keys(BUF).length} of ${ALL_CLIPS.length} loaded`
+      + (S.loadError ? ` (first problem: ${S.loadError})` : '')
+      + ` · Sound: ${ac ? ac.state : 'not started'} · Audio session: ${navigator.audioSession ? navigator.audioSession.type : 'not supported'}`
+      + ` · "Your turn" English labels: speak ${labelLevel('speak')}, pick ${labelLevel('pick')}`;
+    setTimeout(diag, 700);
+  };
   $('#logView').hidden = true;
   $('#setup').hidden = false;
+  diag();
 }
-$('#fVoiceTest').onclick = () => { S.voiceURI = $('#fVoice').value; sayName($('#fName').value || 'Bonjour').catch(() => {}); };
+$('#fVoiceTest').onclick = () => {
+  S.voiceURI = $('#fVoice').value;
+  const st = $('#fVoiceState');
+  try {
+    const u = new SpeechSynthesisUtterance($('#fName').value.trim() || 'Bonjour');
+    u.lang = 'fr-FR'; const v = pickVoice(); if (v) u.voice = v; u.rate = 0.9;
+    u.onstart = () => { st.textContent = 'Playing: ' + (v ? v.name : 'default voice'); };
+    u.onerror = e => { st.textContent = 'Voice error: ' + e.error; };
+    st.textContent = 'Asked Safari to speak…';
+    speechSynthesis.speak(u);
+  } catch (e) { st.textContent = 'Voice error: ' + e.message; }
+};
 $('#fSave').onclick = () => {
   S.name = $('#fName').value.trim(); S.uni = $('#fUni').value.trim(); S.voiceURI = $('#fVoice').value; S.session = +$('#fSession').value;
   STORE.set('name', S.name); STORE.set('uni', S.uni); STORE.set('voice', S.voiceURI); STORE.set('session', S.session);
