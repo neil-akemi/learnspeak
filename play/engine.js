@@ -11,8 +11,11 @@ const STORE = {
 const S = {
   name: STORE.get('name', ''), uni: STORE.get('uni', ''), voiceURI: STORE.get('voice', ''),
   session: STORE.get('session', 1), paused: false, stopped: false, running: false,
-  listening: false, tapToTalk: false, lastPrompt: [], part: ''
+  listening: false, tapToTalk: false, lastPrompt: [], part: '', pace: STORE.get('pace', 'slow')
 };
+// Pace: 'slow' stretches every pause, leaves a gap after each line, and listens longer.
+const PACES = { slow: { k: 1.8, gap: 800, listen: 9000, label: 3000 }, normal: { k: 1, gap: 0, listen: 7000, label: 2000 } };
+const PACE = () => PACES[S.pace] || PACES.slow;
 const STOP = new Error('stopped');
 let stopRes = null, stopP = null;
 function armStop() { stopP = new Promise(r => { stopRes = r; }); }
@@ -26,8 +29,8 @@ async function gate() {
   while (S.paused) await new Promise(r => { S._resume = r; });
   if (S.stopped) throw STOP;
 }
-async function wait(ms) {   // a wait that doesn't count paused time
-  let left = ms;
+async function wait(ms, raw = false) {   // a wait that doesn't count paused time; stretched by the pace unless raw
+  let left = raw ? ms : ms * PACE().k;
   while (left > 0) { await gate(); const step = Math.min(100, left); await new Promise(r => setTimeout(r, step)); left -= step; }
   await gate();
 }
@@ -57,6 +60,8 @@ const BUF = {};
 function audio() { if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)(); return ac; }
 // Without this, iOS treats Web Audio like game sound and mutes it when the ring/silent switch or Silent Mode is on.
 function playbackSession() { try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {} }
+// iOS plays everything at call volume once the microphone has been used, until the page switches back to 'playback'.
+function recordSession() { try { if (navigator.audioSession) navigator.audioSession.type = 'play-and-record'; } catch (e) {} }
 playbackSession();
 async function loadClips(ids, onProgress) {
   const a = audio(); let n = 0; const missing = [];
@@ -72,7 +77,7 @@ async function loadClips(ids, onProgress) {
   return missing;
 }
 let curSrc = null;
-async function play(id) {
+async function play(id, { noGap = false } = {}) {
   await gate();
   if (audio().state !== 'running') {   // iOS can interrupt Web Audio after the microphone was used
     log({ kind: 'sys', msg: 'sound was ' + audio().state + ', resuming' });
@@ -87,6 +92,7 @@ async function play(id) {
     curSrc = src; src.start();
   });
   await gate();
+  if (!noGap && PACE().gap) await wait(PACE().gap, true);   // time to take the line in
 }
 function tone(notes, type = 'sine', vol = 0.3) {   // [[freq, delay, length]]
   const a = audio(), t = a.currentTime;
@@ -98,8 +104,8 @@ function tone(notes, type = 'sine', vol = 0.3) {   // [[freq, delay, length]]
     o.connect(g).connect(a.destination); o.start(t + d); o.stop(t + d + len + 0.05);
   });
 }
-const chime = () => { tone([[659.25, 0, 0.35], [880, 0.16, 0.35]]); return wait(550); };
-const cheer = () => { tone([[523.25, 0, 0.3], [659.25, 0.1, 0.3], [783.99, 0.2, 0.3], [1046.5, 0.3, 0.5]], 'triangle', 0.25); return wait(800); };
+const chime = () => { tone([[659.25, 0, 0.35], [880, 0.16, 0.35]]); return wait(550, true); };
+const cheer = () => { tone([[523.25, 0, 0.3], [659.25, 0.1, 0.3], [783.99, 0.2, 0.3], [1046.5, 0.3, 0.5]], 'triangle', 0.25); return wait(800, true); };
 function thud() {
   const a = audio(), t = a.currentTime, len = 0.25;
   const buf = a.createBuffer(1, a.sampleRate * len, a.sampleRate), d = buf.getChannelData(0);
@@ -126,10 +132,11 @@ async function sayName(text = S.name) {
   await gate();
 }
 async function seq(...xs) {
-  for (const x of xs) {
+  for (let i = 0; i < xs.length; i++) {
+    const x = xs[i];
     if (typeof x === 'number') await wait(x);
     else if (x === NAME) await sayName();
-    else await play(x);
+    else await play(x, { noGap: xs[i + 1] === NAME });   // no gap between a line and the name that ends it
   }
 }
 async function prompt(...xs) { S.lastPrompt = xs; await seq(...xs); }
@@ -155,6 +162,7 @@ function listenOnce({ expect = null, voice = false, ms = 6000 } = {}) {
       out.end = why; out.ms = Math.round(performance.now() - t0);
       clearTimeout(tmax); clearTimeout(tstart); clearTimeout(quiet);
       try { r.abort(); } catch (e) {}
+      playbackSession();
       S.listening = false; S.abortListen = null; orb('idle');
       resolve(out);
     };
@@ -171,6 +179,7 @@ function listenOnce({ expect = null, voice = false, ms = 6000 } = {}) {
     tmax = setTimeout(() => finish('timeout'), ms);
     tstart = setTimeout(() => { if (!out.started && !out.speech) finish('nostart'); }, 3000);
     S.listening = true; S.abortListen = () => finish('paused');
+    recordSession();
     try { r.start(); } catch (e) { out.error = 'start: ' + e.message; finish('starterror'); }
   });
 }
@@ -181,7 +190,7 @@ async function hear(opts) {
     let out;
     if (!S.tapToTalk) {
       // Safari sometimes stops listening after a moment of silence: keep the window open for the whole wait.
-      const t0 = performance.now(), ms = opts.ms || 7000;
+      const t0 = performance.now(), ms = opts.ms || PACE().listen;
       out = await listenOnce(opts);
       while (out.end === 'end' && !out.speech && !out.matched && (!out.error || out.error === 'no-speech') && performance.now() - t0 < ms - 800 && !S.paused) {
         const more = await listenOnce(Object.assign({}, opts, { ms: ms - (performance.now() - t0) }));
@@ -228,7 +237,7 @@ function startLabel(kind) {
     const html = labelHTML(kind); if (!html) return;
     turnState.shown = true;
     const slot = $('#label'); if (slot) slot.innerHTML = html;
-  }, 2000);
+  }, PACE().label);
 }
 function heardSomething() {
   orb('live');
@@ -355,7 +364,7 @@ async function speak(o) {
   const showSay = (cls, text) => { const s = $('#say'); if (s) { s.className = 'say ' + cls; s.textContent = text; } else if (!story) { lyric(o.whoLabel || 'Toi', `<span class="${cls === 'model' ? 'kn' : ''}" style="${cls === 'hint' ? 'opacity:0.45' : ''}">${esc(text)}</span>`, { her: true }); } };
   const tryOnce = async () => {
     turnOn(); await chime(); orb('idle'); startLabel('speak');
-    const r = await hear({ expect: o.expect, voice: o.voice, ms: o.ms || 7000 });
+    const r = await hear({ expect: o.expect, voice: o.voice, ms: o.ms || PACE().listen });
     const lab = endLabel(); if (!ev.label) ev.label = lab;
     ev.attempts.push({ heard: r.heard || [], speech: !!r.speech, end: r.end, error: r.error || '' });
     return ok(r) ? r : null;
@@ -503,7 +512,8 @@ function begin() {
       const r = new SR(); r.lang = 'fr-FR';
       r.onstart = () => setTimeout(() => { try { r.abort(); } catch (e) {} }, 300);
       r.onerror = e => { if (e.error !== 'aborted') log({ kind: 'sys', msg: 'listening check at start: ' + e.error }); };
-      r.start();
+      r.onend = () => playbackSession();
+      recordSession(); r.start();
     } catch (e) { log({ kind: 'sys', msg: 'listening check at start failed: ' + e.message }); }
   }
   try { navigator.wakeLock && navigator.wakeLock.request('screen').catch(() => {}); } catch (e) {}
@@ -540,7 +550,7 @@ async function endScreen() {
 }
 
 function openSetup() {
-  $('#fName').value = S.name; $('#fUni').value = S.uni; $('#fSession').value = String(S.session);
+  $('#fName').value = S.name; $('#fUni').value = S.uni; $('#fSession').value = String(S.session); $('#fPace').value = S.pace;
   const fill = () => {
     const vs = frVoices(), cur = pickVoice();
     const seen = {};
@@ -574,6 +584,7 @@ $('#fVoiceTest').onclick = () => {
 };
 $('#fSave').onclick = () => {
   S.name = $('#fName').value.trim(); S.uni = $('#fUni').value.trim(); S.voiceURI = $('#fVoice').value; S.session = +$('#fSession').value;
+  S.pace = $('#fPace').value; STORE.set('pace', S.pace);
   STORE.set('name', S.name); STORE.set('uni', S.uni); STORE.set('voice', S.voiceURI); STORE.set('session', S.session);
   $('#setup').hidden = true;
   if (!S.running) startScreen();

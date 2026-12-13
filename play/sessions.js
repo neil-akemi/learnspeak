@@ -55,7 +55,7 @@ const CHORUS = ['Bonjour, bonjour, bonjour !', 'Bonjour, bonjour, ça va ?', 'Ç
 async function chorus(E, join) {
   E.cast('both');
   if (join) E.songOrb('join');
-  for (let i = 0; i < 4; i++) { E.lyric('Tous', E.esc(CHORUS[i])); await E.play('song_chorus_' + (i + 1)); }
+  for (let i = 0; i < 4; i++) { E.lyric('Tous', E.esc(CHORUS[i])); await E.play('song_chorus_' + (i + 1), { noGap: i < 3 }); }   // the chorus keeps its beat
   E.songOrb(null);
   await E.wait(400);
 }
