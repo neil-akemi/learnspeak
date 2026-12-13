@@ -41,7 +41,7 @@ const A2 = [
 
 const ALL_CLIPS = [
   'song_chorus_1', 'song_chorus_2', 'song_chorus_3', 'song_chorus_4', 'song_uni_name', 'song_lili_name', 'song_hello_lili',
-  'song_hello', 'song_cava_lili', 'song_cava', 'song_cava_bien', 'song_lili_age', 'song_age_model', 'song_age_bravo',
+  'song_hello', 'song_cava_lili', 'song_cava', 'song_cava_bien', 'song_uni_age', 'song_lili_age', 'song_et_toi', 'song_age_model', 'song_age_bravo',
   'song_bye_lili', 'song_bye', 'song_demain', 'song_name_model', 'prev_s1', 'prev_s2', 'prev_s3',
   'yest_s2_lead', 'yest_s2_model', 'yest_s3_lead', 'yest_s3_model', 'close_s1', 'close_s2', 'close_s3', 'next_a2',
   'a1_x_bonjour', 'a1_x_non', 'a1_x_salut', 'a1_x_iltriste', 'a1_x_ilcontent', 'a1_x_ilgrand', 'a1_x_jesuistriste',
@@ -138,9 +138,12 @@ async function s1(E) {
   const cv = await E.speak({ id: 'ca va', where: 'song', expect: ['va', 'bien'], lenient: true, hint: 'Ça va…', model: ['song_cava_bien'], modelText: 'Ça va bien !' });
   if (cv.result !== 'model only') { E.cast('both'); E.lyric('Tous', '<span class="kn">Ça va bien !</span>'); await E.play('song_cava_bien'); }
   await E.wait(400);
-  // age: Lili's joke, then her
-  E.cast('lili'); E.lyric('Lili', `J'ai deux ans ! <span class="kn">Et toi ?</span>`);
-  await E.prompt('song_lili_age');
+  // age: the unicorn is eight (so she hears the exact answer first), Lili is two (the joke), then her
+  E.cast('uni'); E.lyric(E.uni, `J'ai huit ans ! <span class="kn">Et toi, Lili ?</span>`); await E.play('song_uni_age');
+  E.cast('lili'); E.lyric('Lili', "J'ai deux ans !"); await E.play('song_lili_age');
+  await E.wait(400);
+  E.cast('uni'); E.lyric(E.uni, '<span class="kn">Et toi ?</span>');
+  await E.prompt('song_et_toi');
   const ag = await E.speak({ id: 'age', where: 'song', voice: true, hint: "J'ai…", model: ['song_age_model'], modelText: "J'ai huit ans !" });
   E.cast('both'); E.lyric('Tous', '<span class="kn">Huit ans ! Bravo !</span>'); await E.play('song_age_bravo');
   await E.wait(500);
