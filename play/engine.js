@@ -487,10 +487,12 @@ function startScreen() {
       <div class="loadbar" id="loadbar"><i></i></div>
     </div>`;
   // parents: press and hold the gear for a second
+  // Only lifting the finger cancels the hold: iOS can send pointercancel/pointerleave during a long press, which used to cancel it.
   let hold = null; const g = $('#gear');
-  const down = e => { e.preventDefault(); g.classList.add('holding'); hold = setTimeout(() => { g.classList.remove('holding'); openSetup(); }, 1000); };
+  const down = e => { e.preventDefault(); clearTimeout(hold); g.classList.add('holding'); hold = setTimeout(() => { g.classList.remove('holding'); openSetup(); }, 1000); };
   const up = () => { clearTimeout(hold); g.classList.remove('holding'); };
-  g.addEventListener('pointerdown', down); g.addEventListener('pointerup', up); g.addEventListener('pointerleave', up);
+  g.addEventListener('pointerdown', down); g.addEventListener('pointerup', up);
+  g.addEventListener('contextmenu', e => e.preventDefault());
   if (!loaded) loaded = loadClips(ALL_CLIPS, k => { const i = $('#loadbar i'); if (i) i.style.width = Math.round(k * 100) + '%'; });
   loaded.then(missing => {
     const lb = $('#loadbar'); if (lb) lb.style.visibility = 'hidden';
@@ -591,6 +593,11 @@ $('#fSave').onclick = () => {
 };
 $('#fLog').onclick = () => { const v = $('#logView'); v.textContent = logText() || '(nothing yet)'; v.hidden = !v.hidden; };
 $('#fCopy').onclick = async () => { try { await navigator.clipboard.writeText(logText()); $('#fCopy').textContent = 'Copied'; } catch (e) { $('#fCopy').textContent = 'Copy failed: use Show the log'; } };
+function startOver(how) {   // back to session 1, full English hint, empty log; keeps her name, the unicorn's name, voice and pace
+  S.session = 1; STORE.set('session', 1); STORE.set('eng', {}); STORE.set('log', []);
+  log({ kind: 'sys', msg: 'started over (' + how + ')' });
+}
+$('#fStartOver').onclick = () => { startOver('settings'); $('#fSession').value = '1'; $('#fStartOver').textContent = 'Done: back to session 1'; };
 $('#fResetEng').onclick = () => { STORE.set('eng', {}); $('#fResetEng').textContent = 'Done'; };
 $('#fClearLog').onclick = () => { STORE.set('log', []); $('#fClearLog').textContent = 'Cleared'; };
 
@@ -601,4 +608,6 @@ const API = {
   songView, cast, lyric, songOrb, storyView, pic, rx, line, lineHTML, reading, act, nextButton: nextOrStop, readPage,
   speak, choose, gate, log, uniButton, esc, img, $, STOP, orStop
 };
+// Opening the page with ?reset at the end of the address also starts over.
+if (/[?&]reset\b/.test(location.search)) { startOver('link'); try { history.replaceState(null, '', location.pathname); } catch (e) {} }
 startScreen();
